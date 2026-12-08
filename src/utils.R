@@ -79,22 +79,29 @@ remove.outliers <- function(dt){
 }
 
 houses.lasso <- function(dt, verbose=T){
+  x <- extract.predictors(dt)
+  m <- make.lasso(x, verbose)
+  dt.prices <- cbind(dt, price.predicted = exp(predict(m,x,s=m$lambda.min)[,1]))
+  dt.prices[,residual:=price.predicted - price]
+  dt.prices <- dt.prices[order(-residual)]
+  return(dt.prices)
+}
+
+extract.predictors <- function(dt){
   ignored <- c('V1','location','gesamtflache','nutzflache','fgee','hwb.energieklasse',
                'fgee.energieklasse','zimmer',"betriebskosten.inkl.mwst","heizkosten.exkl.mwst", 
                "monatliche.kosten.mwst", "monatliche.kosten.inkl.mwst", "sonstige.kosten.exkl.mwst",
                'geometry','country','state','county','houseNumber','address','street','district','city','live')
-  
   x <- dt[,.SD,.SDcols=names(dt)[!(names(dt) %in% c(ignored))]]
-  m <- cv.glmnet(log(price) ~ ., data=x)
-  
+  return(x)
+}
+
+make.lasso <- function(x, verbose){
+  m <- cv.glmnet(price ~ postalCode*grundflache + ., x$price)
   if(verbose){
     plot(m)
     c <- as.matrix(coef(m,s='lambda.min'))
     print(c[c!=0,,drop=F])
   }
-  
-  dt.prices <- cbind(dt, price.predicted = exp(predict(m,x,s=m$lambda.min)[,1]))
-  dt.prices[,residual:=price.predicted - price]
-  dt.prices <- dt.prices[order(-residual)]
-  return(dt.prices)
+  return(m)
 }

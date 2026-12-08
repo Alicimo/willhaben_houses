@@ -1,0 +1,32 @@
+---
+title: "Willhaben price predictions"
+subtile: "New houses"
+date: "`r format(Sys.time(), '%d %B %Y')`"
+output:
+  html_document:
+    code_folding: hide
+    df_print: paged
+  pdf_document: default
+---
+
+```{r, include=F}
+library(ggplot2)
+library(data.table)
+library(ggthemes)
+library(glmnetUtils)
+library(ggrepel)
+
+script.dir <- getwd()
+project.dir <- dirname(script.dir)
+data.dir <- paste0(project.dir,'/data')
+src.dir <- paste0(project.dir,'/src')
+
+dt <- fread(paste0(data.dir,'/houses.modelled.csv'))
+dt <- dt[date==Sys.Date()]
+dt <- dt[price < 1E6][price > 4E5]
+dt <- dt[postalCode %in% c(2500,2540,2504,2542)]
+```
+
+```{r}
+
+```

@@ -19,7 +19,7 @@ project.dir <- dirname(script.dir)
 data.dir <- paste0(project.dir,'/data')
 src.dir <- paste0(project.dir,'/src')
 
-source(paste0(src.dir,'/houses.process.R'))
+source(paste0(src.dir,'/utils.R'))
 dt <- get.houses(data.dir)
 dt <- remove.outliers(dt)
 ```
@@ -36,10 +36,12 @@ dt.prices[price>5E5 & price<6E5][,.(V1, price, price.predicted, residual, live)]
 
 
 ```{r}
-y <- c[grep('postalCode',rownames(c)),]
+m <- make.lasso(dt)
+c <- as.matrix(coef(m,s='lambda.min'))
+y <- exp(c[grep('postalCode',rownames(c)),])
 y <- data.table(postalCode=gsub('postalCode','',names(y)),y)
 y <- y[dt.prices[,mean(wien.dist + kottingbrunn.dist),postalCode],on='postalCode']
 ggplot(y) + aes(x=V1,y=y,label=postalCode) + geom_point() + geom_label_repel() + xlim(25E3,35E3)
-y <- y[,.SD[(V1 <= .SD[postalCode==2540]$V1) & y <= 0]][order(V1)]
-dt[,.N,.(postalCode,city)][order(N),city[1],postalCode][y, on='postalCode'][order(i.V1)]
+z <- y[,.SD[(V1 <= .SD[postalCode==2540]$V1) & y <= 1]][order(V1)]
+dt[,.N,.(postalCode,city)][order(N),city[1],postalCode][z, on='postalCode'][order(i.V1)]
 ```
